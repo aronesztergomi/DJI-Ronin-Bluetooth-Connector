@@ -12,11 +12,9 @@ let package = Package(
             dependencies: ["RS3Kit"],
             path: "Sources/RS3Studio",
             linkerSettings: [
-                .unsafeFlags([
-                    "-L../target/release",
-                    "-L../target/debug",
-                    "-lrs3_ffi",
-                ]),
+                // The staticlib's directory is supplied by bundle.sh, which asks
+                // cargo where it put it. A bare `swift build` will not link.
+                .unsafeFlags(["-lrs3_ffi"]),
                 .linkedFramework("CoreBluetooth"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("Security"),

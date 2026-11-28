@@ -20,8 +20,20 @@ else
   ( cd "$ROOT" && cargo build -p rs3-ffi )
 fi
 
-echo "==> building swift executable"
-swift build -c "$CONFIG"
+# Where cargo actually put the staticlib. Not necessarily $ROOT/target: a
+# build.target-dir in ~/.cargo/config.toml or $CARGO_TARGET_DIR redirects it,
+# so ask cargo instead of assuming, and pass the answer to the linker.
+TARGET_DIR="$( cd "$ROOT" && cargo metadata --format-version 1 --no-deps \
+  | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p' )"
+: "${TARGET_DIR:=$ROOT/target}"
+LIB_DIR="$TARGET_DIR/$CONFIG"
+[ -f "$LIB_DIR/librs3_ffi.a" ] || {
+  echo "no librs3_ffi.a in $LIB_DIR" >&2
+  exit 1
+}
+
+echo "==> building swift executable (linking $LIB_DIR)"
+swift build -c "$CONFIG" -Xlinker "-L$LIB_DIR"
 BIN="$(swift build -c "$CONFIG" --show-bin-path)/RS3Studio"
 
 echo "==> assembling $APP"
