@@ -24,7 +24,7 @@ Then, with the gimbal connected and OSC enabled on port 8000 with both limits
 at 1.0:
 
     cd app && ./bundle.sh && open "Ronin Studio.app"
-    python3 tools/osc_probe.py
+    python3 util/osc_probe.py
 
 Expected output:
 

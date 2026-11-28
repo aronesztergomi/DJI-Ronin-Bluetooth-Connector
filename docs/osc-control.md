@@ -28,8 +28,10 @@ OSC datagrams are parsed as single OSC messages; OSC bundles and wildcard addres
 
 ## Verifying
 
-`tools/osc_probe.py` drives the bridge from loopback and reports, for each address, which gimbal axis it ended up driving and how many BLE writes the burst cost. Both readings are taken at the point commands cross into Rust, which the OSC diagnostic log cannot show: that log records what arrived, not what was sent.
+`util/osc_probe.py` drives the bridge from loopback and reports, for each address, which gimbal axis it ended up driving and how many BLE writes the burst cost. Both readings are taken at the point commands cross into Rust, which the OSC diagnostic log cannot show: that log records what arrived, not what was sent.
 
 The write count is the reading to re-check after changing the resend timer. Speed commands express a rate and are resent, so the count must stay flat as the input rate rises — a 125 Hz stream should cost no more than a 10 Hz one. A count that follows the input rate means something is sending per event, and because writes go out on one serial queue that blocks on each of them, the queue then drains slower than it fills. That presents as lag and overshoot rather than as an obvious fault, so it is worth a number.
 
 The probe needs one extra log line in `GimbalController.send()`, given as a diff in its docstring. It is not in the shipping build: it writes a line per command at 10 Hz for as long as the gimbal is moving.
+
+`util/test-osc.sh` is the companion for the other job: a short `oscsend` sequence to watch the gimbal respond by eye, with nothing to build and nothing to read afterwards.
