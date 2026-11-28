@@ -94,8 +94,8 @@ final class GimbalController: ObservableObject {
     // Keep UI and OSC requests independent; the sender arbitrates between them.
     private var uiMotion: (() -> MotionSpeeds?)?
     private var remoteMotion: (() -> MotionSpeeds?)?
+    private var motionSource = "ui"
     private var remoteDiagnosticsEnabled = false
-    private var remoteSource = "osc"
     private var stick: (x: Double, y: Double) = (0, 0)
     private var healthTimer: Timer?
     private var remoteDiagnosticLogURL = logURL
@@ -255,7 +255,7 @@ final class GimbalController: ObservableObject {
         }
 
         remoteDiagnosticsEnabled = diagnostics
-        remoteSource = source
+        motionSource = source
         if let diagnosticLogURL { remoteDiagnosticLogURL = diagnosticLogURL }
         let boundedPan = min(1, max(-1, pan)) * min(1, max(0, panLimit))
         let boundedTilt = min(1, max(-1, tilt)) * min(1, max(0, tiltLimit))
@@ -318,9 +318,12 @@ final class GimbalController: ObservableObject {
     private func sendCurrentMotion() {
         guard let h = handle,
               let speeds = (uiMotion ?? remoteMotion)?() else { return }
-        send(speeds, handle: h, reportErrors: remoteDiagnosticsEnabled,
-             source: remoteSource, diagnosticLogURL: remoteDiagnosticLogURL)
-     }
+
+        let sourceIsRemote = remoteMotion != nil && uiMotion == nil
+        send(
+             speeds, handle: h, reportErrors: remoteDiagnosticsEnabled,
+             source: sourceIsRemote ? motionSource : "ui", diagnosticLogURL: remoteDiagnosticLogURL)
+    }
 
     func endMove() {
         uiMotion = nil
