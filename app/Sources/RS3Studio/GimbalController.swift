@@ -309,8 +309,8 @@ final class GimbalController: ObservableObject {
             return
         }
 
-        sendCurrentMotion()
         if holdTimer == nil {
+            sendCurrentMotion()
             holdTimer = everyTick(0.1) { [weak self] in self?.sendCurrentMotion() }
         }
     }
