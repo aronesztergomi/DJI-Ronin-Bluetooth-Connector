@@ -68,13 +68,33 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# Ad-hoc signature. TCC keys are read from the bundle either way, but an
-# unsigned binary gets re-prompted on every rebuild as its identity changes.
-# The identifier deliberately keeps the old name: macOS keys the
-# Bluetooth grant on it, so changing it would only cost a re-prompt.
-codesign --force --sign - --identifier co.rs3studio.app "$APP" 2>/dev/null \
-  && echo "==> signed (ad-hoc)" \
-  || echo "==> unsigned (codesign unavailable)"
+# Signature. TCC keys are read from the bundle either way, but an unsigned
+# binary gets re-prompted on every rebuild as its identity changes. The
+# identifier deliberately keeps the old name: macOS keys the Bluetooth grant
+# on it, so changing it would only cost a re-prompt.
+#
+# A Developer ID certificate, if the keychain holds one, is what lets the app
+# run on a machine other than the one that built it: Gatekeeper refuses an
+# ad-hoc signature it has not seen before. Nothing here is specific to one
+# developer — the first Developer ID in the keychain is used, and
+# CODESIGN_IDENTITY overrides it. Ad-hoc remains the fallback, which is all a
+# local build needs.
+SIGN_ID="${CODESIGN_IDENTITY:-$(
+  security find-identity -v -p codesigning 2>/dev/null \
+    | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -1
+)}"
+
+if [ -n "$SIGN_ID" ]; then
+  # --options runtime is the hardened runtime, which notarization requires.
+  codesign --force --timestamp --options runtime \
+           --sign "$SIGN_ID" --identifier co.rs3studio.app "$APP" \
+    && echo "==> signed ($SIGN_ID)" \
+    || { echo "==> signing with '$SIGN_ID' failed" >&2; exit 1; }
+else
+  codesign --force --sign - --identifier co.rs3studio.app "$APP" 2>/dev/null \
+    && echo "==> signed (ad-hoc; no Developer ID in the keychain)" \
+    || echo "==> unsigned (codesign unavailable)"
+fi
 
 echo "==> done: $(pwd)/$APP"
 echo "    open \"$APP\"   — approve the Bluetooth prompt on first launch"
