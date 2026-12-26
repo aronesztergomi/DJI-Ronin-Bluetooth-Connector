@@ -60,6 +60,15 @@ struct RS3StudioApp: App {
                 .environmentObject(presets)
                 .environmentObject(osc)
                 .frame(minWidth: 700, minHeight: 480)
+                // The panel is a fixed light palette: card, well and control
+                // are literal greys measured off the reference UI, while the
+                // text and glyphs on them were semantic. In dark mode only
+                // the foregrounds flipped, so white chevrons landed on a
+                // near-white card and the controls disappeared. Pinning the
+                // window to light keeps the two in step, and keeps AppKit's
+                // own controls (the speed slider, fields, menus) from
+                // rendering dark on top of the light cards.
+                .preferredColorScheme(.light)
         }
         .windowStyle(.titleBar)
         .commands {
